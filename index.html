@@ -5538,6 +5538,9 @@
         partMeshes: {},
         glbRoot: null,
         glbMixer: null,
+        glbBones: null,
+        glbBaseScale: 1,
+        glbGlowGroup: null,
         glbCache: {},
         gltfLoaderPromise: null,
         rafId: null,
@@ -6106,10 +6109,204 @@
           engine3D.highlightMat.emissive.setRGB(1.0, 0.10 + k * 0.36, 0.04);
           engine3D.highlightMat.emissiveIntensity = 0.28 + k * 0.92;
           if (engine3D.pulseLight) engine3D.pulseLight.intensity = 0.35 + k * 0.95;
+          if (engine3D.glbBones && !engine3D.glbMixer) {
+            applyMixamoPose(engine3D.activeExId, engine3D.t);
+          }
         } else {
           applyPose(engine3D.activeExId, engine3D.t);
         }
         engine3D.renderer.render(engine3D.scene, engine3D.camera);
+      }
+
+      function applyMixamoPose(exId, phase) {
+        const b = engine3D.glbBones;
+        const model = engine3D.glbRoot;
+        if (!b || !model) return;
+        const k = (Math.sin(phase) + 1) / 2;
+
+        // Reset all tracked bones to T-pose
+        Object.values(b).forEach(bone => { if (bone) bone.rotation.set(0, 0, 0); });
+        model.position.set(0, 0, 0);
+        model.rotation.set(0, 0, 0);
+
+        // Helper: default arms down at sides from Mixamo T-pose
+        const setArmsDown = (zAngle = 1.28) => {
+          if (b.LeftArm) b.LeftArm.rotation.z = zAngle;
+          if (b.RightArm) b.RightArm.rotation.z = -zAngle;
+        };
+        setArmsDown(1.26);
+
+        switch (exId) {
+          case "a1": { // Leg Press
+            model.rotation.x = -0.62;
+            model.position.set(0, 0.42, -0.35);
+            if (b.Neck) b.Neck.rotation.x = 0.22;
+            const bend = 1.35 - k * 1.05;
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -bend;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -bend;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = bend * 0.95;
+            if (b.RightLeg) b.RightLeg.rotation.x = bend * 0.95;
+            const plate = engine3D.propsGroup.getObjectByName("pressPlate");
+            if (plate) plate.position.set(0, 0.98 + k * 0.20, 0.56 + k * 0.34);
+            break;
+          }
+          case "a2": { // Split Squat
+            model.position.y = -k * 0.24;
+            if (b.Spine) b.Spine.rotation.x = 0.16;
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -0.35 - k * 0.62;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 0.35 + k * 0.80;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = 0.42 + k * 0.15;
+            if (b.RightLeg) b.RightLeg.rotation.x = 0.52 + k * 0.65;
+            break;
+          }
+          case "a3": { // Romanian Deadlift
+            if (b.Spine) b.Spine.rotation.x = 0.10 + k * 0.78;
+            if (b.Spine1) b.Spine1.rotation.x = 0.04 + k * 0.12;
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -k * 0.16;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -k * 0.16;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 0.14 + k * 0.10;
+            if (b.RightLeg) b.RightLeg.rotation.x = 0.14 + k * 0.10;
+            if (b.LeftArm) { b.LeftArm.rotation.z = 1.32; b.LeftArm.rotation.y = 0.15 + k * 0.75; }
+            if (b.RightArm) { b.RightArm.rotation.z = -1.32; b.RightArm.rotation.y = -0.15 - k * 0.75; }
+            break;
+          }
+          case "a4": { // Leg Curl
+            model.rotation.x = Math.PI / 2;
+            model.position.set(0, 0.58, 0.45);
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 0.15 + k * 1.38;
+            if (b.RightLeg) b.RightLeg.rotation.x = 0.15 + k * 1.38;
+            if (b.LeftArm) { b.LeftArm.rotation.z = 0.9; b.LeftArm.rotation.y = 0.5; }
+            if (b.RightArm) { b.RightArm.rotation.z = -0.9; b.RightArm.rotation.y = -0.5; }
+            break;
+          }
+          case "a5": { // Pallof Press
+            if (b.LeftArm) { b.LeftArm.rotation.z = 1.15; b.LeftArm.rotation.y = 1.15; }
+            if (b.RightArm) { b.RightArm.rotation.z = -1.15; b.RightArm.rotation.y = -1.15; }
+            const ext = 1.35 - k * 1.20;
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -ext;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = ext;
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -0.12;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -0.12;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 0.18;
+            if (b.RightLeg) b.RightLeg.rotation.x = 0.18;
+            const handle = engine3D.propsGroup.getObjectByName("cableHandle");
+            if (handle) handle.position.set(0, 1.15, 0.30 + k * 0.28);
+            break;
+          }
+          case "b1": { // Chest Supported Row
+            if (b.Spine) b.Spine.rotation.x = 0.48;
+            if (b.Spine1) b.Spine1.rotation.x = 0.16;
+            if (b.LeftArm) { b.LeftArm.rotation.z = 0.95; b.LeftArm.rotation.y = 0.95 - k * 0.95; }
+            if (b.RightArm) { b.RightArm.rotation.z = -0.95; b.RightArm.rotation.y = -0.95 + k * 0.95; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -0.25 - k * 1.15;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = 0.25 + k * 1.15;
+            break;
+          }
+          case "b2":
+          case "b4": { // Bench Press / Incline Press
+            model.rotation.x = exId === "b4" ? -1.05 : -Math.PI / 2;
+            model.position.set(0, exId === "b4" ? 0.42 : 0.54, exId === "b4" ? -0.35 : -0.45);
+            const push = k * 1.05;
+            if (b.LeftArm) { b.LeftArm.rotation.z = 0.15 + push * 0.25; b.LeftArm.rotation.y = 1.25; }
+            if (b.RightArm) { b.RightArm.rotation.z = -0.15 - push * 0.25; b.RightArm.rotation.y = -1.25; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -(1.35 - push * 1.08);
+            if (b.RightForeArm) b.RightForeArm.rotation.y = (1.35 - push * 1.08);
+            break;
+          }
+          case "b3": { // Lat Pulldown
+            model.position.set(0, -0.38, -0.05);
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -1.42;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -1.42;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 1.42;
+            if (b.RightLeg) b.RightLeg.rotation.x = 1.42;
+            if (b.LeftArm) { b.LeftArm.rotation.z = -1.15 + k * 1.35; b.LeftArm.rotation.y = 0.45; }
+            if (b.RightArm) { b.RightArm.rotation.z = 1.15 - k * 1.35; b.RightArm.rotation.y = -0.45; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -0.25 - k * 1.25;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = 0.25 + k * 1.25;
+            const bar = engine3D.propsGroup.getObjectByName("pulldownBar");
+            if (bar) bar.position.set(0, 1.68 - k * 0.58, 0.08);
+            break;
+          }
+          case "b5": { // Face Pull
+            if (b.LeftArm) { b.LeftArm.rotation.z = 0.22; b.LeftArm.rotation.y = 1.35 - k * 0.75; }
+            if (b.RightArm) { b.RightArm.rotation.z = -0.22; b.RightArm.rotation.y = -1.35 + k * 0.75; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -0.25 - k * 1.25;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = 0.25 + k * 1.25;
+            const handle = engine3D.propsGroup.getObjectByName("cableHandle");
+            if (handle) handle.position.set(0, 1.38, 0.58 - k * 0.34);
+            break;
+          }
+          case "b6": { // Deadbug
+            model.rotation.x = -Math.PI / 2;
+            model.position.set(0, 0.14, -0.35);
+            if (b.LeftArm) { b.LeftArm.rotation.z = 0.2; b.LeftArm.rotation.y = 1.45 + k * 0.95; }
+            if (b.RightArm) { b.RightArm.rotation.z = -0.2; b.RightArm.rotation.y = -1.45; }
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -1.42 + k * 1.1;
+            if (b.RightLeg) b.RightLeg.rotation.x = 1.42 - k * 1.1;
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -1.42;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 1.42;
+            break;
+          }
+          case "c1": { // Seated Cable Row
+            model.position.set(0, -0.38, -0.10);
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -1.35;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -1.35;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 0.35;
+            if (b.RightLeg) b.RightLeg.rotation.x = 0.35;
+            if (b.LeftArm) { b.LeftArm.rotation.z = 1.05; b.LeftArm.rotation.y = 1.25 - k * 1.05; }
+            if (b.RightArm) { b.RightArm.rotation.z = -1.05; b.RightArm.rotation.y = -1.25 + k * 1.05; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -0.18 - k * 1.18;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = 0.18 + k * 1.18;
+            const handle = engine3D.propsGroup.getObjectByName("cableHandle");
+            if (handle) handle.position.set(0, 0.84, 0.58 - k * 0.40);
+            break;
+          }
+          case "c2": { // Pec Deck Fly
+            model.position.set(0, -0.38, 0);
+            if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = -1.42;
+            if (b.RightUpLeg) b.RightUpLeg.rotation.x = -1.42;
+            if (b.LeftLeg) b.LeftLeg.rotation.x = 1.42;
+            if (b.RightLeg) b.RightLeg.rotation.x = 1.42;
+            if (b.LeftArm) { b.LeftArm.rotation.z = 0.18; b.LeftArm.rotation.y = 0.15 + k * 1.05; }
+            if (b.RightArm) { b.RightArm.rotation.z = -0.18; b.RightArm.rotation.y = -0.15 - k * 1.05; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -0.45;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = 0.45;
+            break;
+          }
+          case "c3": { // Lateral Raise
+            if (b.LeftArm) b.LeftArm.rotation.z = 1.22 - k * 1.18;
+            if (b.RightArm) b.RightArm.rotation.z = -1.22 + k * 1.18;
+            if (b.Spine) b.Spine.rotation.x = 0.06;
+            break;
+          }
+          case "c4": { // Tricep Pushdown
+            if (b.LeftArm) b.LeftArm.rotation.z = 1.28;
+            if (b.RightArm) b.RightArm.rotation.z = -1.28;
+            const bend = 1.45 - k * 1.25;
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -bend;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = bend;
+            const handle = engine3D.propsGroup.getObjectByName("cableHandle");
+            if (handle) handle.position.set(0, 1.30 - k * 0.42, 0.42);
+            break;
+          }
+          case "c5": { // Dumbbell Curl
+            if (b.LeftArm) b.LeftArm.rotation.z = 1.28;
+            if (b.RightArm) b.RightArm.rotation.z = -1.28;
+            const curl = 0.15 + k * 1.55;
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -curl;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = curl;
+            break;
+          }
+          case "c6": { // Plank
+            model.rotation.x = Math.PI / 2;
+            model.position.set(0, 0.30, 0.50);
+            if (b.LeftArm) { b.LeftArm.rotation.z = 1.1; b.LeftArm.rotation.y = 1.25; }
+            if (b.RightArm) { b.RightArm.rotation.z = -1.1; b.RightArm.rotation.y = -1.25; }
+            if (b.LeftForeArm) b.LeftForeArm.rotation.y = -1.45;
+            if (b.RightForeArm) b.RightForeArm.rotation.y = 1.45;
+            break;
+          }
+        }
       }
 
       function clearGlbModel() {
@@ -6120,6 +6317,8 @@
         if (engine3D.glbRoot && engine3D.scene) {
           engine3D.scene.remove(engine3D.glbRoot);
           engine3D.glbRoot = null;
+          engine3D.glbBones = null;
+          engine3D.glbGlowGroup = null;
         }
         if (engine3D.root) engine3D.root.visible = true;
         if (engine3D.propsGroup) engine3D.propsGroup.visible = true;
@@ -6160,49 +6359,92 @@
           thighL: /thigh|quad|ham/i,
           thighR: /thigh|quad|ham/i
         };
+        const bones = {};
         model.traverse((obj) => {
+          if (obj.isBone) {
+            const short = String(obj.name || "").replace(/^mixamorig:?/, "");
+            bones[short] = obj;
+          }
           if (!obj.isMesh) return;
           const name = String(obj.name || "");
           if (/cloth|shirt|pant|short|shoe|apparel|garment/i.test(name)) {
             obj.visible = false;
             return;
           }
+          if (/joint/i.test(name)) {
+            obj.material = engine3D.jointMat;
+            return;
+          }
           const isTarget = meta.parts.some(p => partRegexes[p] && partRegexes[p].test(name));
           obj.material = isTarget ? engine3D.highlightMat : engine3D.baseMat;
         });
+
+        // Attach subtle target muscle glow overlays to Mixamo bones for unified-mesh mannequins
+        const glowMat = engine3D.highlightMat;
+        const addGlow = (boneName, rx, ry, rz, ox = 0, oy = 0, oz = 0) => {
+          const bone = bones[boneName];
+          if (!bone) return;
+          const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), glowMat);
+          m.scale.set(rx, ry, rz);
+          m.position.set(ox, oy, oz);
+          bone.add(m);
+        };
+        if (meta.parts.includes("chest")) addGlow("Spine2", 14, 11, 10, 0, 5, 2);
+        if (meta.parts.includes("abdomen")) addGlow("Spine", 11, 11, 9, 0, 5, 1);
+        if (meta.parts.includes("pelvis")) addGlow("Hips", 14, 9, 10, 0, 0, -2);
+        if (meta.parts.includes("shoulderL")) addGlow("LeftArm", 6.5, 6.5, 6.5, 0, 0, 0);
+        if (meta.parts.includes("shoulderR")) addGlow("RightArm", 6.5, 6.5, 6.5, 0, 0, 0);
+        if (meta.parts.includes("upperArmL")) addGlow("LeftArm", 10, 5.2, 5.2, 13, 0, 0);
+        if (meta.parts.includes("upperArmR")) addGlow("RightArm", 10, 5.2, 5.2, -13, 0, 0);
+        if (meta.parts.includes("thighL")) addGlow("LeftUpLeg", 7.2, 16, 7.2, 0, 20, 0);
+        if (meta.parts.includes("thighR")) addGlow("RightUpLeg", 7.2, 16, 7.2, 0, 20, 0);
+
+        return bones;
       }
 
       async function tryLazyLoadGlb(exId) {
-        if (engine3D.glbCache[exId] === false) return;
-        const url = `./models/${exId}.glb`;
-        try {
-          if (!engine3D.glbCache[exId]) {
-            const res = await fetch(url, { method: "HEAD" });
-            if (!res.ok) {
-              engine3D.glbCache[exId] = false;
-              return;
+        const candidates = [`./models/${exId}.glb`, `./models/mannequin.glb`];
+        for (const url of candidates) {
+          if (engine3D.glbCache[url] === false) continue;
+          try {
+            if (!engine3D.glbCache[url]) {
+              const res = await fetch(url, { method: "HEAD" });
+              if (!res.ok) {
+                engine3D.glbCache[url] = false;
+                continue;
+              }
             }
+            const Loader = await ensureGLTFLoader();
+            const gltf = await new Promise((resolve, reject) => {
+              new Loader().load(url, resolve, undefined, reject);
+            });
+            if (engine3D.activeExId !== exId) return;
+            engine3D.glbCache[url] = true;
+            clearGlbModel();
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const h = box.getSize(new THREE.Vector3()).y;
+            if (h > 0.0001) {
+              const s = 1.78 / h;
+              model.scale.multiplyScalar(s);
+              engine3D.glbBaseScale = s;
+            }
+            const bones = styleAnatomicalGlb(model, exId);
+            engine3D.scene.add(model);
+            engine3D.glbRoot = model;
+            engine3D.glbBones = Object.keys(bones).length > 0 ? bones : null;
+            if (engine3D.root) engine3D.root.visible = false;
+            if (Array.isArray(gltf.animations) && gltf.animations.length > 0 && url.includes(`${exId}.glb`)) {
+              const mixer = new THREE.AnimationMixer(model);
+              mixer.clipAction(gltf.animations[0]).play();
+              engine3D.glbMixer = mixer;
+            } else if (engine3D.glbBones) {
+              applyMixamoPose(exId, engine3D.t);
+            }
+            return;
+          } catch (_) {
+            engine3D.glbCache[url] = false;
           }
-          const Loader = await ensureGLTFLoader();
-          const gltf = await new Promise((resolve, reject) => {
-            new Loader().load(url, resolve, undefined, reject);
-          });
-          if (engine3D.activeExId !== exId) return;
-          engine3D.glbCache[exId] = true;
-          clearGlbModel();
-          const model = gltf.scene;
-          styleAnatomicalGlb(model, exId);
-          engine3D.scene.add(model);
-          engine3D.glbRoot = model;
-          if (engine3D.root) engine3D.root.visible = false;
-          if (engine3D.propsGroup) engine3D.propsGroup.visible = false;
-          if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
-            const mixer = new THREE.AnimationMixer(model);
-            mixer.clipAction(gltf.animations[0]).play();
-            engine3D.glbMixer = mixer;
-          }
-        } catch (_) {
-          engine3D.glbCache[exId] = false;
         }
       }
 
