@@ -5536,6 +5536,10 @@
         pulseLight: null,
         joints: {},
         partMeshes: {},
+        glbRoot: null,
+        glbMixer: null,
+        glbCache: {},
+        gltfLoaderPromise: null,
         rafId: null,
         activeExId: null,
         t: 0,
@@ -5587,20 +5591,24 @@
           const scene = new THREE.Scene();
           const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 40);
 
-          // Dark studio 3-point + muscle pulse lighting
-          const hemi = new THREE.HemisphereLight(0xdbeafe, 0x090d16, 0.52);
+          // Dark studio 3-point + dual rim backlight + muscle pulse lighting
+          const hemi = new THREE.HemisphereLight(0xcbd5e1, 0x060911, 0.38);
           scene.add(hemi);
 
-          const keyLight = new THREE.DirectionalLight(0xf8fafc, 0.88);
-          keyLight.position.set(3.2, 5.8, 3.8);
+          const keyLight = new THREE.DirectionalLight(0xf1f5f9, 0.72);
+          keyLight.position.set(2.8, 5.4, 3.4);
           scene.add(keyLight);
 
-          const rimLight = new THREE.DirectionalLight(0x60a5fa, 1.15);
-          rimLight.position.set(-4.2, 3.2, -3.6);
+          const rimLight = new THREE.DirectionalLight(0x60a5fa, 1.35);
+          rimLight.position.set(-4.2, 3.4, -3.8);
           scene.add(rimLight);
 
-          const pulseLight = new THREE.PointLight(0xff453a, 0.65, 5.5);
-          pulseLight.position.set(0.3, 1.15, 1.45);
+          const rimLight2 = new THREE.DirectionalLight(0x94a3b8, 0.85);
+          rimLight2.position.set(4.0, 2.8, -3.8);
+          scene.add(rimLight2);
+
+          const pulseLight = new THREE.PointLight(0xff453a, 0.75, 5.5);
+          pulseLight.position.set(0.25, 1.15, 1.45);
           scene.add(pulseLight);
           engine3D.pulseLight = pulseLight;
 
@@ -5616,39 +5624,44 @@
           floorRing.position.y = 0.005;
           scene.add(floorRing);
 
-          // Matte charcoal-slate mannequin + glowing crimson/orange muscle material
-          engine3D.baseMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.58, metalness: 0.14 });
-          engine3D.jointMat = new THREE.MeshStandardMaterial({ color: 0x3b485c, roughness: 0.42, metalness: 0.28 });
-          engine3D.headMat = new THREE.MeshStandardMaterial({ color: 0x7c8aa0, roughness: 0.5, metalness: 0.12 });
+          // Matte unclothed anatomical mannequin (dark gray/silver sculptural tone) + glowing muscle material
+          engine3D.baseMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.62, metalness: 0.16 });
+          engine3D.jointMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.24 });
+          engine3D.headMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.56, metalness: 0.14 });
           engine3D.highlightMat = new THREE.MeshStandardMaterial({
             color: 0xff3b30,
             emissive: 0xff2d20,
-            emissiveIntensity: 0.45,
-            roughness: 0.25,
+            emissiveIntensity: 0.5,
+            roughness: 0.28,
             metalness: 0.08
           });
-          engine3D.propMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.42 });
+          engine3D.propMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.58, metalness: 0.45 });
           engine3D.accentPropMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.65 });
 
           const root = new THREE.Group();
           scene.add(root);
 
-          const makeCyl = (rTop, rBot, len, mat) => new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 14), mat);
-          const makeBox = (bw, bh, bd, mat) => new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
-          const makeBall = (r, mat) => new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+          const makeCyl = (rTop, rBot, len, mat) => new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 18), mat);
+          const makeSculpted = (rx, ry, rz, mat) => {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), mat);
+            m.scale.set(rx, ry, rz);
+            return m;
+          };
+          const makeBall = (r, mat) => new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat);
 
           const hips = new THREE.Group();
           hips.position.set(0, 0.92, 0);
           root.add(hips);
 
-          const pelvisMesh = makeBox(0.32, 0.15, 0.19, engine3D.baseMat);
+          const pelvisMesh = makeSculpted(0.155, 0.085, 0.105, engine3D.baseMat);
           hips.add(pelvisMesh);
 
           const spine = new THREE.Group();
           spine.position.set(0, 0.08, 0);
           hips.add(spine);
 
-          const abdomenMesh = makeBox(0.28, 0.24, 0.17, engine3D.baseMat);
+          const abdomenMesh = makeCyl(0.132, 0.118, 0.24, engine3D.baseMat);
+          abdomenMesh.scale.set(1.05, 1, 0.72);
           abdomenMesh.position.y = 0.14;
           spine.add(abdomenMesh);
 
@@ -5656,31 +5669,33 @@
           chestGroup.position.set(0, 0.26, 0);
           spine.add(chestGroup);
 
-          const chestMesh = makeBox(0.38, 0.28, 0.21, engine3D.baseMat);
+          const chestMesh = makeCyl(0.185, 0.135, 0.27, engine3D.baseMat);
+          chestMesh.scale.set(1.08, 1, 0.68);
           chestMesh.position.y = 0.14;
           chestGroup.add(chestMesh);
 
           const neck = new THREE.Group();
           neck.position.set(0, 0.30, 0);
           chestGroup.add(neck);
-          const neckMesh = makeCyl(0.055, 0.065, 0.10, engine3D.baseMat);
+          const neckMesh = makeCyl(0.052, 0.064, 0.10, engine3D.baseMat);
           neckMesh.position.y = 0.04;
           neck.add(neckMesh);
 
-          const head = makeBall(0.115, engine3D.headMat);
-          head.position.y = 0.16;
+          // Faceless smooth anatomical head
+          const head = makeSculpted(0.095, 0.122, 0.105, engine3D.headMat);
+          head.position.y = 0.17;
           neck.add(head);
 
           const buildArm = (side) => {
             const sign = side === "L" ? -1 : 1;
             const sh = new THREE.Group();
-            sh.position.set(sign * 0.24, 0.24, 0);
+            sh.position.set(sign * 0.23, 0.24, 0);
             chestGroup.add(sh);
 
             const shBall = makeBall(0.072, engine3D.jointMat);
             sh.add(shBall);
 
-            const upperArm = makeCyl(0.056, 0.048, 0.28, engine3D.baseMat);
+            const upperArm = makeCyl(0.058, 0.045, 0.28, engine3D.baseMat);
             upperArm.position.y = -0.15;
             sh.add(upperArm);
 
@@ -5688,13 +5703,13 @@
             elbow.position.set(0, -0.29, 0);
             sh.add(elbow);
 
-            elbow.add(makeBall(0.048, engine3D.jointMat));
+            elbow.add(makeBall(0.046, engine3D.jointMat));
 
-            const forearm = makeCyl(0.044, 0.038, 0.25, engine3D.baseMat);
+            const forearm = makeCyl(0.044, 0.034, 0.25, engine3D.baseMat);
             forearm.position.y = -0.13;
             elbow.add(forearm);
 
-            const hand = makeBall(0.044, engine3D.headMat);
+            const hand = makeSculpted(0.038, 0.052, 0.026, engine3D.headMat);
             hand.position.y = -0.27;
             elbow.add(hand);
 
@@ -5712,7 +5727,7 @@
 
             hip.add(makeBall(0.068, engine3D.jointMat));
 
-            const thigh = makeCyl(0.076, 0.062, 0.40, engine3D.baseMat);
+            const thigh = makeCyl(0.082, 0.058, 0.40, engine3D.baseMat);
             thigh.position.y = -0.22;
             hip.add(thigh);
 
@@ -5720,14 +5735,14 @@
             knee.position.set(0, -0.43, 0);
             hip.add(knee);
 
-            knee.add(makeBall(0.056, engine3D.jointMat));
+            knee.add(makeBall(0.054, engine3D.jointMat));
 
-            const calf = makeCyl(0.055, 0.043, 0.38, engine3D.baseMat);
+            const calf = makeCyl(0.056, 0.038, 0.38, engine3D.baseMat);
             calf.position.y = -0.20;
             knee.add(calf);
 
-            const foot = makeBox(0.095, 0.06, 0.21, engine3D.headMat);
-            foot.position.set(0, -0.41, 0.06);
+            const foot = makeSculpted(0.048, 0.034, 0.105, engine3D.headMat);
+            foot.position.set(0, -0.41, 0.05);
             knee.add(foot);
 
             return { hip, thigh, knee, calf, foot };
@@ -6067,9 +6082,112 @@
         engine3D.lastTs = ts;
         if (!motionPaused) {
           engine3D.t += dt * 2.5 * engine3D.speed;
+          if (engine3D.glbMixer) engine3D.glbMixer.update(dt * engine3D.speed);
         }
-        applyPose(engine3D.activeExId, engine3D.t);
+        if (engine3D.glbRoot) {
+          const k = (Math.sin(engine3D.t) + 1) / 2;
+          engine3D.highlightMat.color.setRGB(1.0, 0.18 + k * 0.24, 0.14);
+          engine3D.highlightMat.emissive.setRGB(1.0, 0.10 + k * 0.36, 0.04);
+          engine3D.highlightMat.emissiveIntensity = 0.28 + k * 0.92;
+          if (engine3D.pulseLight) engine3D.pulseLight.intensity = 0.35 + k * 0.95;
+        } else {
+          applyPose(engine3D.activeExId, engine3D.t);
+        }
         engine3D.renderer.render(engine3D.scene, engine3D.camera);
+      }
+
+      function clearGlbModel() {
+        if (engine3D.glbMixer) {
+          engine3D.glbMixer.stopAllAction();
+          engine3D.glbMixer = null;
+        }
+        if (engine3D.glbRoot && engine3D.scene) {
+          engine3D.scene.remove(engine3D.glbRoot);
+          engine3D.glbRoot = null;
+        }
+        if (engine3D.root) engine3D.root.visible = true;
+        if (engine3D.propsGroup) engine3D.propsGroup.visible = true;
+      }
+
+      function ensureGLTFLoader() {
+        if (typeof THREE !== "undefined" && typeof THREE.GLTFLoader === "function") {
+          return Promise.resolve(THREE.GLTFLoader);
+        }
+        if (engine3D.gltfLoaderPromise) return engine3D.gltfLoaderPromise;
+        engine3D.gltfLoaderPromise = new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js";
+          s.async = true;
+          s.onload = () => {
+            if (typeof THREE !== "undefined" && typeof THREE.GLTFLoader === "function") {
+              resolve(THREE.GLTFLoader);
+            } else {
+              reject(new Error("GLTFLoader unavailable"));
+            }
+          };
+          s.onerror = () => reject(new Error("GLTFLoader load failed"));
+          document.head.appendChild(s);
+        });
+        return engine3D.gltfLoaderPromise;
+      }
+
+      function styleAnatomicalGlb(model, exId) {
+        const meta = TARGET_META[exId] || { parts: [] };
+        const partRegexes = {
+          chest: /chest|pec|lat|back/i,
+          abdomen: /ab|core|oblique/i,
+          pelvis: /glute|hip|pelvis/i,
+          shoulderL: /shoulder|delt/i,
+          shoulderR: /shoulder|delt/i,
+          upperArmL: /arm|bicep|tricep/i,
+          upperArmR: /arm|bicep|tricep/i,
+          thighL: /thigh|quad|ham/i,
+          thighR: /thigh|quad|ham/i
+        };
+        model.traverse((obj) => {
+          if (!obj.isMesh) return;
+          const name = String(obj.name || "");
+          if (/cloth|shirt|pant|short|shoe|apparel|garment/i.test(name)) {
+            obj.visible = false;
+            return;
+          }
+          const isTarget = meta.parts.some(p => partRegexes[p] && partRegexes[p].test(name));
+          obj.material = isTarget ? engine3D.highlightMat : engine3D.baseMat;
+        });
+      }
+
+      async function tryLazyLoadGlb(exId) {
+        if (engine3D.glbCache[exId] === false) return;
+        const url = `./models/${exId}.glb`;
+        try {
+          if (!engine3D.glbCache[exId]) {
+            const res = await fetch(url, { method: "HEAD" });
+            if (!res.ok) {
+              engine3D.glbCache[exId] = false;
+              return;
+            }
+          }
+          const Loader = await ensureGLTFLoader();
+          const gltf = await new Promise((resolve, reject) => {
+            new Loader().load(url, resolve, undefined, reject);
+          });
+          if (engine3D.activeExId !== exId) return;
+          engine3D.glbCache[exId] = true;
+          clearGlbModel();
+          const model = gltf.scene;
+          styleAnatomicalGlb(model, exId);
+          engine3D.scene.add(model);
+          engine3D.glbRoot = model;
+          if (engine3D.root) engine3D.root.visible = false;
+          if (engine3D.propsGroup) engine3D.propsGroup.visible = false;
+          if (Array.isArray(gltf.animations) && gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(model);
+            mixer.clipAction(gltf.animations[0]).play();
+            engine3D.glbMixer = mixer;
+          }
+        } catch (_) {
+          engine3D.glbCache[exId] = false;
+        }
       }
 
       function start3D(exId) {
@@ -6083,6 +6201,7 @@
           wrap2d.style.display = "block";
           return false;
         }
+        clearGlbModel();
         wrap2d.style.display = "none";
         wrap3d.style.display = "block";
         camRow.style.display = "flex";
@@ -6101,10 +6220,12 @@
 
         if (engine3D.rafId) cancelAnimationFrame(engine3D.rafId);
         engine3D.rafId = requestAnimationFrame(animate3D);
+        tryLazyLoadGlb(exId);
         return true;
       }
 
       function stop3D() {
+        clearGlbModel();
         engine3D.activeExId = null;
         if (engine3D.rafId) {
           cancelAnimationFrame(engine3D.rafId);
@@ -6162,7 +6283,9 @@
 
         document.getElementById("sheetSteps").innerHTML = g.steps.map(st => `<li>${st}</li>`).join("");
         document.getElementById("sheetBreath").textContent = g.breath;
-        document.getElementById("sheetNeckMistake").textContent = g.mistake;
+        const isPressOrRow = ["b1", "b2", "b3", "b4", "c1", "c2"].includes(ex.id);
+        const coachSuffix = isPressOrRow ? " [핵심 코칭: 견갑 하강 · 턱 당기기 · 허리/목 과신전 주의]" : "";
+        document.getElementById("sheetNeckMistake").textContent = `${g.mistake}${coachSuffix}`;
 
         const altList = document.getElementById("sheetAltList");
         altList.innerHTML = "";
