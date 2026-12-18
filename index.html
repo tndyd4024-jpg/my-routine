@@ -2377,6 +2377,174 @@
       text-align: center;
     }
 
+    /* Tabular numerals for numeric metrics */
+    .stat-value,
+    .sheet-kv-val,
+    .kpi-sub,
+    .protein-val,
+    .weight-row-val,
+    .timer-display,
+    .today-wo-kcal,
+    .today-wo-prog-text,
+    .sheet-net-line {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Today Workout Action Card (Strong / BurnFit style Hero) */
+    .today-workout-card {
+      background: linear-gradient(155deg, var(--bg-card-elevated) 0%, var(--bg-card) 100%);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .today-workout-card.type-workout {
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .today-workout-card.type-match {
+      border-color: rgba(245, 158, 11, 0.36);
+    }
+
+    .today-workout-card.type-cardio {
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+
+    .today-wo-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .today-wo-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+      margin-bottom: 3px;
+    }
+
+    .today-workout-card.type-match .today-wo-eyebrow { color: var(--match); }
+    .today-workout-card.type-cardio .today-wo-eyebrow { color: var(--blue); }
+    .today-workout-card.type-rest .today-wo-eyebrow { color: var(--text-secondary); }
+
+    .today-wo-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .today-wo-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .today-wo-kcal {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .today-wo-prog-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .today-wo-prog-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .today-wo-prog-text {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .today-wo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .today-wo-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--bg-segment);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      max-width: 100%;
+    }
+
+    .today-wo-chip.done {
+      background: var(--accent-soft);
+      border-color: rgba(52, 211, 153, 0.3);
+      color: var(--accent);
+      text-decoration: line-through;
+      opacity: 0.88;
+    }
+
+    .today-wo-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-tertiary);
+      flex-shrink: 0;
+    }
+
+    .today-wo-chip.done .today-wo-chip-dot {
+      background: var(--accent);
+    }
+
+    .today-wo-tip {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .today-wo-cta {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .sheet-net-line {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .kcal-diff-warn { color: var(--match); font-size: 11px; font-weight: 700; }
+
   </style>
 </head>
 <body>
@@ -2441,6 +2609,9 @@
             <span class="badge badge-blue" id="homeMatchTimeBadge">40분 압축</span>
           </div>
         </div>
+
+        <!-- Today Workout Hero Action Card -->
+        <div class="card today-workout-card" id="todayWorkoutCard"></div>
 
         <!-- Daily 5 Checklist -->
         <div class="card">
@@ -4255,6 +4426,7 @@
         const pct = Math.round((done / r.exercises.length) * 100);
         document.getElementById("routineProgressFill").style.width = `${pct}%`;
         document.getElementById("routineProgressText").textContent = `${done}/${r.exercises.length}`;
+        renderTodayWorkoutCard();
       }
 
       // ============================================================
@@ -4407,6 +4579,7 @@
         saveState();
         renderHeader();
         renderDiet();
+        renderTodayWorkoutCard();
         showToast("평일 모드 (2,250 kcal / 단백질 170g)");
       });
 
@@ -4415,6 +4588,7 @@
         saveState();
         renderHeader();
         renderDiet();
+        renderTodayWorkoutCard();
         showToast("축구·풋살 모드 (2,550 kcal / 탄수 +50~70g)");
       });
 
@@ -4441,6 +4615,7 @@
         saveState();
         renderHeader();
         renderSchedule();
+        renderTodayWorkoutCard();
         showToast("화요일 19:00 축구 기준 스케줄 재배치 (목 하체)");
       });
 
@@ -4449,6 +4624,7 @@
         saveState();
         renderHeader();
         renderSchedule();
+        renderTodayWorkoutCard();
         showToast("수요일 19:00 축구 기준 스케줄 재배치 (월 하체)");
       });
 
@@ -4767,17 +4943,241 @@
         return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
       }
 
+      function getReferenceWeightKg(fallback = 90) {
+        const candidates = [];
+        if (state && Array.isArray(state.weightLogs)) {
+          state.weightLogs.forEach(w => {
+            if (w && typeof w.weight === "number" && Number.isFinite(w.weight) && w.weight > 0) {
+              candidates.push({ date: w.date || "", weight: w.weight });
+            }
+          });
+        }
+        if (typeof sheetState !== "undefined" && sheetState && Array.isArray(sheetState.rows)) {
+          sheetState.rows.forEach(r => {
+            if (r && typeof r.weight === "number" && Number.isFinite(r.weight) && r.weight > 0) {
+              candidates.push({ date: r.date || "", weight: r.weight });
+            }
+          });
+        }
+        if (candidates.length === 0) return fallback;
+        candidates.sort((a, b) => b.date.localeCompare(a.date));
+        return candidates[0].weight;
+      }
+
+      function parseWorkoutMinutes(text) {
+        const s = String(text || "").trim();
+        if (!s) return null;
+        const hm = s.match(/(\d+(?:\.\d+)?)\s*시간\s*(\d+)\s*분/);
+        if (hm) {
+          const total = Math.round(parseFloat(hm[1]) * 60 + parseInt(hm[2], 10));
+          return total > 0 ? total : null;
+        }
+        const hr = s.match(/(\d+(?:\.\d+)?)\s*(?:시간|hours?|hrs?|h)(?![a-zA-Z가-힣])/i);
+        if (hr) {
+          const total = Math.round(parseFloat(hr[1]) * 60);
+          return total > 0 ? total : null;
+        }
+        const mn = s.match(/(\d+(?:\.\d+)?)\s*(?:분|minutes?|mins?|m)(?![a-zA-Z가-힣])/i);
+        if (mn) {
+          const total = Math.round(parseFloat(mn[1]));
+          return total > 0 ? total : null;
+        }
+        return null;
+      }
+
+      function estimateBurnedKcal(record, fallbackWeight = 90) {
+        const rec = record || {};
+        const weightKg = (typeof rec.weight === "number" && Number.isFinite(rec.weight) && rec.weight > 0)
+          ? rec.weight
+          : getReferenceWeightKg(fallbackWeight);
+
+        const wType = String(rec.workoutType || "").trim();
+        const wDetail = String(rec.workoutDetail || "").trim();
+        const wMemo = String(rec.memo || "").trim();
+        const combined = `${wType} ${wDetail}`.trim();
+
+        const isRest = !combined || /^(?:휴식|결석|없음|rest|-)$/i.test(wType) ||
+          (/휴식|결석|쉬는날/.test(wType) && !/축구|풋살|웨이트|유산소|러닝/.test(combined));
+        if (isRest) {
+          return { burnedKcal: 0, minutes: 0, met: 0, isEstimatedDuration: false };
+        }
+
+        const isMatch = /축구|풋살|경기|매치|futsal|soccer|match/i.test(combined);
+        const isCardio = /유산소|zone\s*2|러닝|달리기|싸이클|사이클|자전거|트레드밀|cardio|run|cycle/i.test(combined);
+        const isWeight = /(?:^|[\s.(])[abc](?:$|[\s.)])|웨이트|하체|상체|가슴|등|어깨|팔|코어|헬스|근력|스쿼트|데드|벤치|프레스|로우/i.test(combined);
+
+        let minutes = parseWorkoutMinutes(wDetail);
+        if (minutes === null) minutes = parseWorkoutMinutes(wType);
+        if (minutes === null) minutes = parseWorkoutMinutes(wMemo);
+
+        let isEstimatedDuration = false;
+        if (minutes === null || minutes <= 0) {
+          isEstimatedDuration = true;
+          if (isMatch) minutes = 90;
+          else if (isCardio) minutes = 35;
+          else minutes = 40;
+        }
+
+        let met = 4.5;
+        if (isMatch) met = 7.0;
+        else if (isWeight) met = 5.5;
+        else if (isCardio) met = 5.0;
+
+        const burnedKcal = Math.round(met * weightKg * (minutes / 60));
+        return { burnedKcal, minutes, met, isEstimatedDuration };
+      }
+
+      function renderTodayWorkoutCard() {
+        const card = document.getElementById("todayWorkoutCard");
+        if (!card) return;
+
+        const dateObj = new Date(`${state.activeDate}T00:00:00`);
+        const dow = Number.isNaN(dateObj.getTime()) ? new Date().getDay() : dateObj.getDay();
+        const md = state.weekdayMatchDay === "tue" ? "tue" : "wed";
+        const weekSched = (SCHEDULES[state.matchesPerWeek] && SCHEDULES[state.matchesPerWeek][md]) || [];
+        const todayItem = weekSched.find(item => item.dow === dow) || { dow, label: "", title: "휴식", note: "컨디션 회복", type: "rest" };
+        const refWeight = getReferenceWeightKg(90);
+
+        card.className = `card today-workout-card type-${todayItem.type}`;
+
+        if (todayItem.type === "workout") {
+          const matchKey = String(todayItem.title || "").match(/^([ABC])\b/i);
+          const key = matchKey ? matchKey[1].toUpperCase() : "A";
+          const r = ROUTINES[key] || ROUTINES.A;
+          const dateMap = (state.routineChecks[state.activeDate] && state.routineChecks[state.activeDate][key]) || {};
+          const swapsToday = (state.exerciseSwaps && state.exerciseSwaps[state.activeDate]) || {};
+
+          let done = 0;
+          const chipsHtml = r.exercises.slice(0, 6).map(ex => {
+            const isDone = !!dateMap[ex.id];
+            if (isDone) done++;
+            const swapped = swapsToday[ex.id] || null;
+            const name = swapped ? swapped.name : ex.name;
+            return `<span class="today-wo-chip${isDone ? " done" : ""}"><span class="today-wo-chip-dot"></span><span>${escapeHtml(name)}</span></span>`;
+          }).join("");
+
+          const total = r.exercises.length;
+          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+          const est = estimateBurnedKcal({ workoutType: r.title, workoutDetail: "40분", weight: refWeight }, refWeight);
+          const isReducedLeg = key === "A" && state.matchesPerWeek === 2;
+          const cautionBadge = isReducedLeg
+            ? `<span class="badge badge-match">하체 세트 1개 축소</span>`
+            : `<span class="badge ${r.cautionClass}">${escapeHtml(r.caution)}</span>`;
+
+          card.innerHTML = `
+            <div class="today-wo-head">
+              <div>
+                <div class="today-wo-eyebrow">오늘 해야 할 운동 · 11:00–11:40</div>
+                <div class="today-wo-title">${escapeHtml(r.title)}</div>
+              </div>
+              ${cautionBadge}
+            </div>
+            <div class="today-wo-meta-row">
+              <span class="today-wo-kcal">예상 소모 ~${est.burnedKcal.toLocaleString()} kcal (${Math.round(refWeight)}kg · 40분)</span>
+            </div>
+            <div class="today-wo-prog-wrap">
+              <div class="today-wo-prog-top">
+                <span>루틴 진행률</span>
+                <span class="today-wo-prog-text">${done} / ${total} 완료 (${pct}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+            <div class="today-wo-chips">${chipsHtml}</div>
+            <button type="button" class="primary-btn today-wo-cta" id="todayStartRoutineBtn">${done > 0 && done < total ? "루틴 이어서 하기" : (done === total ? "완료된 루틴 보기" : "루틴 시작하기")}</button>
+          `;
+
+          card.querySelector("#todayStartRoutineBtn").addEventListener("click", () => {
+            state.activeRoutine = key;
+            state.activeTab = "routine";
+            saveState();
+            renderTabs();
+            renderRoutine();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        } else if (todayItem.type === "match") {
+          const isWeekend = dow === 6 || dow === 0;
+          const est60 = Math.round(7.0 * refWeight * 1.0);
+          const est90 = Math.round(7.0 * refWeight * 1.5);
+          const switchBtnHtml = state.dayMode !== "match"
+            ? `<button type="button" class="primary-btn today-wo-cta" id="todaySwitchMatchBtn" style="background:var(--match); color:#111827;">경기일 모드로 전환</button>`
+            : `<div class="today-wo-tip" style="border-color:rgba(245,158,11,0.35); color:var(--match); font-weight:700;">경기일 모드 적용 중 · 목표 2,550 kcal</div>`;
+
+          card.innerHTML = `
+            <div class="today-wo-head">
+              <div>
+                <div class="today-wo-eyebrow">오늘의 메인 일정</div>
+                <div class="today-wo-title">${escapeHtml(todayItem.title)}</div>
+              </div>
+              <span class="badge badge-match">${isWeekend ? "주말 축구" : "평일 19:00 경기"}</span>
+            </div>
+            <div class="today-wo-meta-row">
+              <span class="today-wo-kcal">예상 소모 ~${est60.toLocaleString()}~${est90.toLocaleString()} kcal (60~90분)</span>
+            </div>
+            <div class="today-wo-tip"><b>경기일 핵심 팁:</b> 탄수 +50~70g 보충 · 경기 후 야식 대신 쉐이크+바나나로 방어하세요.</div>
+            ${switchBtnHtml}
+          `;
+
+          const swBtn = card.querySelector("#todaySwitchMatchBtn");
+          if (swBtn) {
+            swBtn.addEventListener("click", () => {
+              state.dayMode = "match";
+              saveState();
+              renderHeader();
+              renderDiet();
+              renderTodayWorkoutCard();
+              showToast("축구·풋살 모드 (2,550 kcal / 탄수 +50~70g)");
+            });
+          }
+        } else if (todayItem.type === "cardio") {
+          const est = estimateBurnedKcal({ workoutType: "Zone2 유산소", workoutDetail: "35분", weight: refWeight }, refWeight);
+          card.innerHTML = `
+            <div class="today-wo-head">
+              <div>
+                <div class="today-wo-eyebrow">오늘의 회복 활동</div>
+                <div class="today-wo-title">Zone2 유산소 35분 · 저강도 회복</div>
+              </div>
+              <span class="badge badge-blue">유산소</span>
+            </div>
+            <div class="today-wo-meta-row">
+              <span class="today-wo-kcal">예상 소모 ~${est.burnedKcal.toLocaleString()} kcal (${Math.round(refWeight)}kg · 35분)</span>
+            </div>
+            <div class="today-wo-tip">대화 가능한 심박수(최대 60~70%)를 유지하며 피로를 풀고 지방 산화를 돕습니다.</div>
+          `;
+        } else {
+          const isSunday = dow === 0;
+          card.innerHTML = `
+            <div class="today-wo-head">
+              <div>
+                <div class="today-wo-eyebrow">오늘의 회복 일정</div>
+                <div class="today-wo-title">완전 휴식 &amp; 회복</div>
+              </div>
+              <span class="badge badge-neutral">휴식</span>
+            </div>
+            <div class="today-wo-tip">
+              ${isSunday
+                ? "<b>일요일: 최근 7일 공복체중 평균 비교일</b>입니다. 단일 수치에 흔들리지 말고 주간 평균 흐름과 수면·수분 섭취에 집중하세요."
+                : "충분한 수면과 단백질(170g) 섭취로 근회복을 극대화하세요. 가벼운 목·어깨 스트레칭만 권장합니다."}
+            </div>
+          `;
+        }
+      }
+
       function updateHomeSheetHint() {
         const banner = document.getElementById("homeSheetBanner");
         const text = document.getElementById("homeSheetBannerText");
         if (!banner || !text) return;
         const todayRow = sheetState.rows.find(r => r.date === state.activeDate && r.hasData);
         if (todayRow && (todayRow.intakeKcal !== null || todayRow.protein !== null || todayRow.weight !== null)) {
+          const burn = estimateBurnedKcal(todayRow);
           const parts = [];
-          if (todayRow.intakeKcal !== null) parts.push(`${todayRow.intakeKcal.toLocaleString()} kcal`);
+          if (todayRow.intakeKcal !== null) parts.push(`섭취 ${todayRow.intakeKcal.toLocaleString()}`);
+          if (burn.burnedKcal > 0) parts.push(`소모 ~${burn.burnedKcal.toLocaleString()} kcal`);
+          else if (todayRow.intakeKcal !== null) parts[0] = `${todayRow.intakeKcal.toLocaleString()} kcal`;
           if (todayRow.protein !== null) parts.push(`단백질 ${todayRow.protein}g`);
-          if (todayRow.weight !== null) parts.push(`${todayRow.weight.toFixed(1)}kg`);
-          text.textContent = `시트 기록됨 (${parts.join(" / ")})`;
+          if (todayRow.weight !== null && burn.burnedKcal === 0) parts.push(`${todayRow.weight.toFixed(1)}kg`);
+          text.textContent = `시트 기록됨 (${parts.join(" · ")})`;
           banner.classList.add("show");
         } else {
           banner.classList.remove("show");
@@ -4838,6 +5238,7 @@
           updateSyncBadgeUI();
           updateHomeSheetHint();
           renderWeight();
+          renderTodayWorkoutCard();
           if (state.activeTab === "history") renderHistory();
           if (manual) showToast("코드의 SHEET_CSV_URL을 먼저 입력해 주세요");
           return;
@@ -4882,6 +5283,7 @@
           updateSyncBadgeUI();
           updateHomeSheetHint();
           renderWeight();
+          renderTodayWorkoutCard();
           if (state.activeTab === "history") renderHistory();
         }
       }
@@ -4921,9 +5323,16 @@
         document.getElementById("kpiAvgKcal").textContent = kcalRows.length
           ? `${Math.round(kcalRows.reduce((s, r) => s + r.intakeKcal, 0) / kcalRows.length).toLocaleString()}`
           : "-";
-        document.getElementById("kpiKcalSub").textContent = kcalRows.length
-          ? `kcal (${kcalRows.length}일 평균)`
-          : "칼로리 기록 없음";
+        if (kcalRows.length) {
+          const avgIntake = Math.round(kcalRows.reduce((s, r) => s + r.intakeKcal, 0) / kcalRows.length);
+          const avgBurn = Math.round(kcalRows.reduce((s, r) => s + estimateBurnedKcal(r).burnedKcal, 0) / kcalRows.length);
+          const avgNet = avgIntake - avgBurn;
+          document.getElementById("kpiKcalSub").textContent = avgBurn > 0
+            ? `소모 ~${avgBurn.toLocaleString()} · 순 ~${avgNet.toLocaleString()}`
+            : `kcal (${kcalRows.length}일 평균)`;
+        } else {
+          document.getElementById("kpiKcalSub").textContent = "칼로리 기록 없음";
+        }
 
         document.getElementById("kpiAvgProtein").textContent = protRows.length
           ? `${Math.round(protRows.reduce((s, r) => s + r.protein, 0) / protRows.length)}g`
@@ -4963,12 +5372,25 @@
               ? `<span class="badge badge-blue">${r.weight.toFixed(1)}kg</span>`
               : "";
 
+            const burn = estimateBurnedKcal(r);
+            const burnBadge = burn.burnedKcal > 0
+              ? `<span class="badge badge-match">소모 ~${burn.burnedKcal.toLocaleString()}kcal (${burn.minutes}분)</span>`
+              : "";
+
             // Calorie diff formatting
             let diffHtml = "";
             if (r.kcalDiff !== null) {
               const sign = r.kcalDiff > 0 ? "+" : "";
               const cls = r.kcalDiff > 100 ? "kcal-diff-over" : (r.kcalDiff < -400 ? "kcal-diff-neutral" : "kcal-diff-good");
               diffHtml = `<span class="${cls}">(${sign}${Math.round(r.kcalDiff).toLocaleString()})</span>`;
+            }
+
+            let netLineHtml = "";
+            if (r.intakeKcal !== null && burn.burnedKcal > 0) {
+              const netKcal = r.intakeKcal - burn.burnedKcal;
+              const tgt = r.targetKcal || 2250;
+              const netCls = netKcal > tgt + 150 ? "kcal-diff-over" : (netKcal > tgt - 50 ? "kcal-diff-warn" : "kcal-diff-good");
+              netLineHtml = `<div class="sheet-net-line ${netCls}">순 섭취 ${netKcal.toLocaleString()} kcal</div>`;
             }
 
             const protPct = r.proteinRate !== null ? Math.max(0, Math.min(100, r.proteinRate)) : 0;
@@ -4979,6 +5401,7 @@
                 <div class="sheet-card-top">
                   <span class="sheet-date-title">${escapeHtml(r.date)}${r.dayName ? ` (${escapeHtml(r.dayName)})` : ""}</span>
                   <div class="sheet-badges">
+                    ${burnBadge}
                     ${weightBadge}
                     ${modeBadge}
                   </div>
@@ -4998,6 +5421,7 @@
                         <span>${r.intakeKcal !== null ? r.intakeKcal.toLocaleString() : "-"}${r.targetKcal !== null ? ` / ${r.targetKcal.toLocaleString()}` : ""}</span>
                         ${diffHtml}
                       </div>
+                      ${netLineHtml}
                     </div>
                     <div class="sheet-kv-box">
                       <div class="sheet-kv-label">단백질 (${r.proteinRate !== null ? `${r.proteinRate}%` : "-"})</div>
@@ -6767,6 +7191,7 @@
       renderSchedule();
       renderDiet();
       renderRoutine();
+      renderTodayWorkoutCard();
       renderTimer();
       renderHistory();
       fetchSheetData(false);
