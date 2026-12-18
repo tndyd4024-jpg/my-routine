@@ -2675,6 +2675,39 @@
       margin-top: 12px;
     }
 
+  
+    /* Local MP4 3D CGI Video Loop inside Exercise Guide */
+    .guide-video-wrap {
+      display: none;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0b0f17;
+      position: relative;
+    }
+
+    .guide-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .guide-video-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(10, 14, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+
   </style>
 </head>
 <body>
@@ -3345,17 +3378,24 @@
 
       <div class="motion-stage" id="motionStage">
         <div class="guide-mode-tabs" role="tablist">
-          <button type="button" class="seg-btn active" id="guideModeSvgBtn">핵심 모션 도식</button>
+          <button type="button" class="seg-btn active" id="guideModeSvgBtn">3D 모션 / 도식</button>
           <button type="button" class="seg-btn" id="guideModeYtBtn">유튜브 자세 영상 바로재생</button>
         </div>
 
         <div id="guideSvgPane">
           <div class="motion-top">
             <span id="motionPatternLabel">핵심 동작 모션</span>
-            <button type="button" class="motion-toggle" id="motionToggleBtn">일시정지</button>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button type="button" class="speed-btn" id="guideVideoSpeedBtn" style="display:none;">1x</button>
+              <button type="button" class="motion-toggle" id="motionToggleBtn">일시정지</button>
+            </div>
           </div>
           <div class="guide-svg-box">
             <span class="guide-target-chip" id="motionTargetPill">타깃 근육</span>
+            <div class="guide-video-wrap" id="guideVideoWrap">
+              <video id="guideMotionVideo" autoplay loop muted playsinline webkit-playsinline preload="metadata"></video>
+              <span class="guide-video-badge" id="guideVideoBadge">3D CGI 루프</span>
+            </div>
             <div id="motionSvgWrap"></div>
           </div>
         </div>
@@ -3408,7 +3448,7 @@
       // ============================================================
       const SHEET_HISTORY_DATA = [];
       // ▼ Google Sheets '파일 → 공유 → 웹에 게시 → 데일리 로그(CSV)' URL을 여기에 붙여넣으세요.
-      const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRTLYUZVhPdN8aK3CrTUJyEEx1xoTI4YJ5MXDok7Kkt00ufBt49vckwG7MDQOEzxslMM3CtHw5uu_O2/pub?gid=0&single=true&output=csv";
+      const SHEET_CSV_URL = "";
       const SHEET_CACHE_KEY = "routine_sheet_cache_v1";
       const SHEET_PREF_KEY = "routine_sheet_prefs_v1";
 
@@ -5825,6 +5865,62 @@
       let motionPaused = false;
       let currentGuideMode = "svg";
       let currentGuideYtId = null;
+      let guideVideoLoaded = false;
+      let guideVideoRate = 1;
+
+      function stopGuideMotionVideo() {
+        const vid = document.getElementById("guideMotionVideo");
+        if (!vid) return;
+        try { vid.pause(); } catch (_) {}
+        vid.removeAttribute("src");
+        vid.load();
+        guideVideoLoaded = false;
+      }
+
+      function showGuideSvgFallback() {
+        guideVideoLoaded = false;
+        const vidWrap = document.getElementById("guideVideoWrap");
+        const svgWrap = document.getElementById("motionSvgWrap");
+        const spdBtn = document.getElementById("guideVideoSpeedBtn");
+        if (vidWrap) vidWrap.style.display = "none";
+        if (svgWrap) svgWrap.style.display = "block";
+        if (spdBtn) spdBtn.style.display = "none";
+      }
+
+      function loadGuideMotionVideo(exId, isSwapped) {
+        const vid = document.getElementById("guideMotionVideo");
+        const vidWrap = document.getElementById("guideVideoWrap");
+        const svgWrap = document.getElementById("motionSvgWrap");
+        const spdBtn = document.getElementById("guideVideoSpeedBtn");
+        const badge = document.getElementById("guideVideoBadge");
+
+        showGuideSvgFallback();
+        if (!vid || !exId || isSwapped) return;
+
+        const srcPath = `./videos/${exId}.mp4`;
+        vid.onloadeddata = () => {
+          if (!currentGuideEx || currentGuideEx.id !== exId) return;
+          guideVideoLoaded = true;
+          vidWrap.style.display = "block";
+          svgWrap.style.display = "none";
+          if (spdBtn) {
+            spdBtn.style.display = "inline-block";
+            spdBtn.textContent = `${guideVideoRate}x`;
+          }
+          if (badge) badge.textContent = `3D CGI · ${exId}.mp4`;
+          vid.playbackRate = guideVideoRate;
+          if (!motionPaused && currentGuideMode === "svg") {
+            vid.play().catch(() => {});
+          } else {
+            vid.pause();
+          }
+        };
+        vid.onerror = () => {
+          showGuideSvgFallback();
+        };
+        vid.src = srcPath;
+        vid.load();
+      }
 
       function setGuideVisualMode(mode) {
         currentGuideMode = mode;
@@ -5833,6 +5929,7 @@
         const ytIframe = document.getElementById("guideYtIframe");
         const svgBtn = document.getElementById("guideModeSvgBtn");
         const ytBtn = document.getElementById("guideModeYtBtn");
+        const vid = document.getElementById("guideMotionVideo");
 
         const isYt = mode === "yt" && !!currentGuideYtId;
         svgBtn.classList.toggle("active", !isYt);
@@ -5841,10 +5938,14 @@
         ytPane.style.display = isYt ? "block" : "none";
 
         if (isYt) {
+          if (vid) { try { vid.pause(); } catch (_) {} }
           const embedUrl = `https://www.youtube.com/embed/${currentGuideYtId}?rel=0&playsinline=1`;
           if (ytIframe.src !== embedUrl) ytIframe.src = embedUrl;
         } else {
           ytIframe.src = "about:blank";
+          if (vid && guideVideoLoaded && !motionPaused) {
+            vid.play().catch(() => {});
+          }
         }
       }
 
@@ -5898,6 +5999,7 @@
         ytModeBtn.disabled = !currentGuideYtId;
         ytModeBtn.style.opacity = currentGuideYtId ? "1" : "0.45";
         setGuideVisualMode("svg");
+        loadGuideMotionVideo(ex.id, !!swapped);
 
         document.getElementById("sheetSteps").innerHTML = g.steps.map(st => `<li>${st}</li>`).join("");
         document.getElementById("sheetBreath").textContent = g.breath;
@@ -5972,6 +6074,7 @@
       }
 
       function closeExerciseGuide() {
+        stopGuideMotionVideo();
         document.getElementById("guideYtIframe").src = "about:blank";
         const sheet = document.getElementById("exerciseGuideSheet");
         sheet.classList.remove("open");
@@ -5988,6 +6091,13 @@
         setGuideVisualMode("yt");
       });
 
+      document.getElementById("guideVideoSpeedBtn").addEventListener("click", () => {
+        guideVideoRate = guideVideoRate === 1 ? 0.5 : 1;
+        document.getElementById("guideVideoSpeedBtn").textContent = `${guideVideoRate}x`;
+        const vid = document.getElementById("guideMotionVideo");
+        if (vid) vid.playbackRate = guideVideoRate;
+      });
+
       document.getElementById("sheetCloseBtn").addEventListener("click", closeExerciseGuide);
       document.getElementById("sheetDoneCloseBtn").addEventListener("click", closeExerciseGuide);
       document.getElementById("exerciseGuideSheet").addEventListener("click", (e) => {
@@ -5997,6 +6107,11 @@
         motionPaused = !motionPaused;
         document.getElementById("motionStage").classList.toggle("paused", motionPaused);
         document.getElementById("motionToggleBtn").textContent = motionPaused ? "재생" : "일시정지";
+        const vid = document.getElementById("guideMotionVideo");
+        if (vid && guideVideoLoaded) {
+          if (motionPaused) vid.pause();
+          else vid.play().catch(() => {});
+        }
       });
 
 
