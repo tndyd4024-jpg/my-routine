@@ -2535,6 +2535,84 @@
       gap: 6px;
     }
 
+    .today-wo-details {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .today-wo-details-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .today-wo-detail-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      text-align: left;
+      width: 100%;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    button.today-wo-detail-item {
+      cursor: pointer;
+    }
+
+    button.today-wo-detail-item:active {
+      transform: scale(0.99);
+    }
+
+    .today-wo-detail-item.done {
+      border-color: rgba(52, 211, 153, 0.32);
+      background: var(--accent-soft);
+    }
+
+    .today-wo-detail-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .today-wo-detail-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .today-wo-detail-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .today-wo-detail-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .today-wo-detail-sets {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
     .sheet-net-line {
       margin-top: 4px;
       padding-top: 4px;
@@ -2613,31 +2691,6 @@
         <!-- Today Workout Hero Action Card -->
         <div class="card today-workout-card" id="todayWorkoutCard"></div>
 
-        <!-- Daily 5 Checklist -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">오늘의 기본 체크</div>
-              <div class="card-subtitle">매일 놓치지 말아야 할 핵심 5가지</div>
-            </div>
-            <button type="button" class="text-btn" id="resetChecklistBtn">초기화</button>
-          </div>
-
-          <div class="date-row">
-            <input type="date" class="date-input" id="activeDateInput" aria-label="기록 날짜 선택" />
-            <span class="badge badge-accent" id="checklistCountBadge">0 / 5 완료</span>
-          </div>
-
-          <div class="progress-wrap">
-            <div class="progress-track">
-              <div class="progress-fill" id="checklistProgressFill"></div>
-            </div>
-            <div class="progress-label" id="checklistProgressPct">0%</div>
-          </div>
-
-          <div class="check-list" id="dailyChecklist"></div>
-        </div>
-
         <!-- Protein 170g Counter -->
         <div class="card">
           <div class="card-header">
@@ -2713,6 +2766,31 @@
           </div>
 
           <div class="weight-history" id="weightHistory"></div>
+        </div>
+
+        <!-- Daily 5 Checklist -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">오늘의 기본 체크</div>
+              <div class="card-subtitle">매일 놓치지 말아야 할 핵심 5가지</div>
+            </div>
+            <button type="button" class="text-btn" id="resetChecklistBtn">초기화</button>
+          </div>
+
+          <div class="date-row">
+            <input type="date" class="date-input" id="activeDateInput" aria-label="기록 날짜 선택" />
+            <span class="badge badge-accent" id="checklistCountBadge">0 / 5 완료</span>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div class="progress-fill" id="checklistProgressFill"></div>
+            </div>
+            <div class="progress-label" id="checklistProgressPct">0%</div>
+          </div>
+
+          <div class="check-list" id="dailyChecklist"></div>
         </div>
       </section>
 
@@ -5027,6 +5105,33 @@
         return { burnedKcal, minutes, met, isEstimatedDuration };
       }
 
+      const NECK_SAFE_PICKS = {
+        A: [
+          { id: "a1", reason: "등·뒤통수 패드 밀착 (백스쿼트 대체)" },
+          { id: "a4", reason: "골반 고정 · 턱 당겨 목 과신전 차단" },
+          { id: "a2", reason: "저부하 한발 지지로 척추·목 압박 최소" },
+          { id: "a5", reason: "승모근 개입 없는 수평 코어 안정화" }
+        ],
+        B: [
+          { id: "b1", reason: "가슴 패드 지지 · 목·허리 반동 원천 차단" },
+          { id: "b2", reason: "뒤통수 벤치 고정 · 45° 팔꿈치 각도" },
+          { id: "b3", reason: "뉴트럴 그립 · 쇄골 상단 수직 당기기" },
+          { id: "b6", reason: "바닥 밀착 · 뒷목 완전 이완 코어" }
+        ],
+        C: [
+          { id: "c1", reason: "견갑 하강 후 명치 아래로 수평 당기기" },
+          { id: "c2", reason: "등받이 뒤통수 고정 · 목 긴장 최소화" },
+          { id: "c4", reason: "팔꿈치 고정 · 승모근 개입 차단" },
+          { id: "c6", reason: "턱 당기고 양손 사이 바닥 시선 고정" }
+        ]
+      };
+
+      const CARDIO_PICKS = [
+        { name: "실내 싸이클 (좌식 / 업라이트)", meta: "35분 · 120~135bpm", reason: "상체 흔들림이 가장 적어 뒷목·무릎 부담 최소화" },
+        { name: "인클라인 트레드밀 걷기", meta: "경사 4~6% · 5.2km/h · 35분", reason: "정면 수평 시선 유지 · 손잡이 과도한 지지 금지" },
+        { name: "일립티컬 (크로스 트레이너)", meta: "저항 4~6 · 35분", reason: "관절 충격 없는 전신 순환 · 어깨 힘 빼고 진행" }
+      ];
+
       function renderTodayWorkoutCard() {
         const card = document.getElementById("todayWorkoutCard");
         if (!card) return;
@@ -5048,13 +5153,7 @@
           const swapsToday = (state.exerciseSwaps && state.exerciseSwaps[state.activeDate]) || {};
 
           let done = 0;
-          const chipsHtml = r.exercises.slice(0, 6).map(ex => {
-            const isDone = !!dateMap[ex.id];
-            if (isDone) done++;
-            const swapped = swapsToday[ex.id] || null;
-            const name = swapped ? swapped.name : ex.name;
-            return `<span class="today-wo-chip${isDone ? " done" : ""}"><span class="today-wo-chip-dot"></span><span>${escapeHtml(name)}</span></span>`;
-          }).join("");
+          r.exercises.forEach(ex => { if (dateMap[ex.id]) done++; });
 
           const total = r.exercises.length;
           const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -5064,10 +5163,32 @@
             ? `<span class="badge badge-match">하체 세트 1개 축소</span>`
             : `<span class="badge ${r.cautionClass}">${escapeHtml(r.caution)}</span>`;
 
+          const picks = NECK_SAFE_PICKS[key] || [];
+          const detailsHtml = picks.map((pk, idx) => {
+            const ex = r.exercises.find(e => e.id === pk.id);
+            if (!ex) return "";
+            const isDone = !!dateMap[ex.id];
+            const swapped = swapsToday[ex.id] || null;
+            const name = swapped ? swapped.name : ex.name;
+            const setsText = state.matchesPerWeek === 2 ? ex.sets2 : ex.sets1;
+            return `
+              <button type="button" class="today-wo-detail-item${isDone ? " done" : ""}" data-pick-id="${ex.id}">
+                <div class="today-wo-detail-main">
+                  <div class="today-wo-detail-name">${idx + 1}. ${escapeHtml(name)}</div>
+                  <div class="today-wo-detail-sub">${escapeHtml(pk.reason)}</div>
+                </div>
+                <div class="today-wo-detail-right">
+                  <span class="today-wo-detail-sets">${escapeHtml(setsText)}</span>
+                  <span class="badge ${isDone ? "badge-accent" : "badge-neutral"}" style="padding:2px 6px; font-size:10px;">${isDone ? "완료" : "자세 보기"}</span>
+                </div>
+              </button>
+            `;
+          }).join("");
+
           card.innerHTML = `
             <div class="today-wo-head">
               <div>
-                <div class="today-wo-eyebrow">오늘 해야 할 운동 · 11:00–11:40</div>
+                <div class="today-wo-eyebrow">1) 오늘의 운동 · 11:00–11:40</div>
                 <div class="today-wo-title">${escapeHtml(r.title)}</div>
               </div>
               ${cautionBadge}
@@ -5084,9 +5205,22 @@
                 <div class="progress-fill" style="width:${pct}%;"></div>
               </div>
             </div>
-            <div class="today-wo-chips">${chipsHtml}</div>
-            <button type="button" class="primary-btn today-wo-cta" id="todayStartRoutineBtn">${done > 0 && done < total ? "루틴 이어서 하기" : (done === total ? "완료된 루틴 보기" : "루틴 시작하기")}</button>
+            <div class="today-wo-details">
+              <div class="today-wo-details-label">
+                <span>2) 오늘의 운동 디테일 · 뒷목 부담 적은 추천 4종목</span>
+                <span style="color:var(--accent);">탭하여 3D 자세</span>
+              </div>
+              ${detailsHtml}
+            </div>
+            <button type="button" class="primary-btn today-wo-cta" id="todayStartRoutineBtn">${done > 0 && done < total ? "루틴 이어서 하기" : (done === total ? "완료된 루틴 보기" : "전체 루틴 시작하기")}</button>
           `;
+
+          card.querySelectorAll("[data-pick-id]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const ex = r.exercises.find(e => e.id === btn.dataset.pickId);
+              if (ex) openExerciseGuide(ex);
+            });
+          });
 
           card.querySelector("#todayStartRoutineBtn").addEventListener("click", () => {
             state.activeRoutine = key;
@@ -5107,7 +5241,7 @@
           card.innerHTML = `
             <div class="today-wo-head">
               <div>
-                <div class="today-wo-eyebrow">오늘의 메인 일정</div>
+                <div class="today-wo-eyebrow">1) 오늘의 운동 · 메인 일정</div>
                 <div class="today-wo-title">${escapeHtml(todayItem.title)}</div>
               </div>
               <span class="badge badge-match">${isWeekend ? "주말 축구" : "평일 19:00 경기"}</span>
@@ -5115,7 +5249,15 @@
             <div class="today-wo-meta-row">
               <span class="today-wo-kcal">예상 소모 ~${est60.toLocaleString()}~${est90.toLocaleString()} kcal (60~90분)</span>
             </div>
-            <div class="today-wo-tip"><b>경기일 핵심 팁:</b> 탄수 +50~70g 보충 · 경기 후 야식 대신 쉐이크+바나나로 방어하세요.</div>
+            <div class="today-wo-details">
+              <div class="today-wo-details-label"><span>2) 오늘의 운동 디테일</span></div>
+              <div class="today-wo-detail-item">
+                <div class="today-wo-detail-main">
+                  <div class="today-wo-detail-name">경기 전 5분 워밍업 &amp; 탄수 +50~70g</div>
+                  <div class="today-wo-detail-sub">발목·고관절 가동성 워밍업 후 경기, 종료 후 쉐이크+바나나로 야식 방어</div>
+                </div>
+              </div>
+            </div>
             ${switchBtnHtml}
           `;
 
@@ -5132,33 +5274,51 @@
           }
         } else if (todayItem.type === "cardio") {
           const est = estimateBurnedKcal({ workoutType: "Zone2 유산소", workoutDetail: "35분", weight: refWeight }, refWeight);
+          const cardioHtml = CARDIO_PICKS.map((c, idx) => `
+            <div class="today-wo-detail-item">
+              <div class="today-wo-detail-main">
+                <div class="today-wo-detail-name">${idx + 1}. ${escapeHtml(c.name)}</div>
+                <div class="today-wo-detail-sub">${escapeHtml(c.reason)}</div>
+              </div>
+              <div class="today-wo-detail-right">
+                <span class="today-wo-detail-sets" style="color:var(--blue);">${escapeHtml(c.meta)}</span>
+              </div>
+            </div>
+          `).join("");
+
           card.innerHTML = `
             <div class="today-wo-head">
               <div>
-                <div class="today-wo-eyebrow">오늘의 회복 활동</div>
-                <div class="today-wo-title">Zone2 유산소 35분 · 저강도 회복</div>
+                <div class="today-wo-eyebrow">1) 오늘의 운동 · 저강도 회복</div>
+                <div class="today-wo-title">Zone2 유산소 35분</div>
               </div>
               <span class="badge badge-blue">유산소</span>
             </div>
             <div class="today-wo-meta-row">
               <span class="today-wo-kcal">예상 소모 ~${est.burnedKcal.toLocaleString()} kcal (${Math.round(refWeight)}kg · 35분)</span>
             </div>
-            <div class="today-wo-tip">대화 가능한 심박수(최대 60~70%)를 유지하며 피로를 풀고 지방 산화를 돕습니다.</div>
+            <div class="today-wo-details">
+              <div class="today-wo-details-label">
+                <span>2) 오늘의 운동 디테일 · 추천 유산소 종목</span>
+                <span style="color:var(--blue);">대화 가능 강도</span>
+              </div>
+              ${cardioHtml}
+            </div>
           `;
         } else {
           const isSunday = dow === 0;
           card.innerHTML = `
             <div class="today-wo-head">
               <div>
-                <div class="today-wo-eyebrow">오늘의 회복 일정</div>
+                <div class="today-wo-eyebrow">1) 오늘의 운동 · 회복 일정</div>
                 <div class="today-wo-title">완전 휴식 &amp; 회복</div>
               </div>
               <span class="badge badge-neutral">휴식</span>
             </div>
             <div class="today-wo-tip">
               ${isSunday
-                ? "<b>일요일: 최근 7일 공복체중 평균 비교일</b>입니다. 단일 수치에 흔들리지 말고 주간 평균 흐름과 수면·수분 섭취에 집중하세요."
-                : "충분한 수면과 단백질(170g) 섭취로 근회복을 극대화하세요. 가벼운 목·어깨 스트레칭만 권장합니다."}
+                ? "<b>2) 오늘의 디테일 · 일요일:</b> 최근 7일 공복체중 평균 비교일입니다. 수면·수분·단백질 170g만 챙기세요."
+                : "<b>2) 오늘의 디테일:</b> 충분한 수면과 단백질(170g) 섭취로 근회복에 집중하세요. 가벼운 목·어깨 스트레칭만 권장합니다."}
             </div>
           `;
         }
